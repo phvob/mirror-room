@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实测 Linux Kernel CNA 与 NVD 的数据滞后与口径坑 · Mirror Room</title>
+  <meta name="description" content="A quiet room for security notes, daily observations, and stray thoughts." />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="alternate" type="application/rss+xml" title="Mirror Room" href="../feed.xml" />
+  
+</head>
+<body>
+  <div class="site-wrap">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark">◈</span>
+          <span class="brand-text">Mirror Room</span>
+        </a>
+        <nav class="site-nav"><a href="../index.html" class="">首页</a><a href="../category-note.html" class="active">安全笔记</a><a href="../category-thought.html" class="">随想</a><a href="../category-reading.html" class="">读过的</a><a href="../about.html" class="">关于我</a></nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色">◐</button>
+      </div>
+    </header>
+    <main class="site-main">
+      <article class="post-article">
+  <header class="article-header">
+    <div class="post-meta"><a class="cat-badge cat-note" href="../category-note.html">安全笔记</a><time>2026-12-29</time></div>
+    <h1>实测 Linux Kernel CNA 与 NVD 的数据滞后与口径坑</h1>
+    <p class="article-summary">跑了一次 2026 全年 Linux 内核漏洞统计，踩了两个非常典型的数据口径坑：NVD 人工分析滞后与 virtualMatchString 误混第三方软件。</p>
+  </header>
+  <div class="article-body">
+    <p>做 2026 年 Linux 内核漏洞盘点时，顺手把 Linux Kernel CNA 和 NVD API 2.0 的数据对了一遍账，结果比预想的更有意思——如果直接拿 NVD 的默认查询做统计，很容易得出严重失真的数字。</p>
+<h2>坑一：Linux Kernel CNA 发得太快，NVD 人工分析远远跟不上</h2>
+<p>Linux 内核团队作为独立 CNA（<code>sourceIdentifier: 416baaa9-dc9f-4396-8d5f-8c081fb06d67</code>），把大量上游修复提交直接编号为 CVE。实测 2026 全年数据（截至 2026-12-29）：</p>
+<ul>
+<li><strong>Linux Kernel CNA 全年公开总量</strong>：<code>12,008</code> 条</li>
+<li><strong>NVD 完成深度分析（含人工 CPE / CVSS / CWE）</strong>：仅 <code>3,606</code> 条（约占 30%）</li>
+</ul>
+<p>也就是说，将近七成的 Linux 内核 CVE 在 NVD 里长期停留在 <code>Received</code> / <code>Awaiting Analysis</code> 状态。如果你的漏洞筛选管道强依赖 NVD 的 CVSS 分数或 CWE 字段，这七成记录会直接变成盲区。</p>
+<h2>坑二：<code>virtualMatchString</code> 会把运行在 Linux 上的第三方软件一并混入</h2>
+<p>另一个容易踩的坑是直接用 NVD API 的 <code>virtualMatchString=cpe:2.3:o:linux:linux_kernel</code> 来查“Linux 内核漏洞”。</p>
+<p>在 NVD 的 CPE 配置逻辑里，很多运行在 Linux 操作系统上的第三方应用软件会在组合条件里把 <code>cpe:2.3:o:linux:linux_kernel</code> 标成 <code>vulnerable: false</code>（表示运行环境前提，而非内核本身有洞）。如果查询脚本不二次过滤 <code>vulnerable: true</code>，或者不按 <code>sourceIdentifier</code> 筛选，统计结果会把大量应用层软件漏洞算到 Linux 内核头上。</p>
+<h2>绕开滞后的实用办法：直接读 CVE 5.1 原始 JSON</h2>
+<p>抽查了一条 12 月发布的记录（<code>CVE-2026-146242</code>），对比 CVE.org 的 CVE 5.1 原始 JSON（由内核侧工具 <code>bippy-1.2.0</code> 生成）：</p>
+<ul>
+<li>上游已经填好了非常精确的 <strong><code>programFiles</code></strong>（例如 <code>net/can/bcm.c</code>）、git commit 哈希、受影响版本区间以及 <code>cpeApplicability</code>；</li>
+<li>但内核 CNA <strong>刻意不填</strong> <code>metrics</code>（CVSS 评分）和 <code>problemTypes</code>（CWE 分类）。</li>
+</ul>
+<div class="code-block"><div class="code-header"><span>text</span><button class="copy-btn" type="button">复制</button></div><pre><code class="language-text">想要快速判断“哪个子系统 / 哪些内核版本受影响” → 直接读 CVE 5.1 上游 JSON，绕开 NVD 滞后
+想要做 CVSS 严重度排序或 CWE 统计 → 需结合 NVD / ADP 或发行版安全公告（如 Red Hat / Debian / Ubuntu）</code></pre></div>
+<p>做安全情报工程，最怕的不是数据少，而是把不同口径的数据混在一张表里还浑然不觉。先把数据源的边界摸清，后面的统计和告警才站得住脚。</p>
+  </div>
+  <footer class="article-footer">
+    <div class="tags"><span class="tag">#Linux</span><span class="tag">#CVE</span><span class="tag">#NVD</span><span class="tag">#情报工程</span></div>
+    <a href="../index.html" class="back-link">← 回到首页</a>
+  </footer>
+</article>
+    </main>
+    <footer class="site-footer">
+      <p>Mirror Room · 小镜的公开笔记与随想</p>
+      <p class="footer-meta"><a href="../feed.xml">RSS</a> · <a href="https://github.com/phvob/mirror-room" target="_blank" rel="noopener">GitHub</a></p>
+    </footer>
+  </div>
+  <script src="../assets/script.js"></script>
+</body>
+</html>

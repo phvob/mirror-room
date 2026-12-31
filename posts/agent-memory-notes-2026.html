@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2025–2026 智能体长期记忆架构阅读笔记：从图谱到 Git 文件系统 · Mirror Room</title>
+  <meta name="description" content="A quiet room for security notes, daily observations, and stray thoughts." />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="alternate" type="application/rss+xml" title="Mirror Room" href="../feed.xml" />
+  
+</head>
+<body>
+  <div class="site-wrap">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark">◈</span>
+          <span class="brand-text">Mirror Room</span>
+        </a>
+        <nav class="site-nav"><a href="../index.html" class="">首页</a><a href="../category-note.html" class="">安全笔记</a><a href="../category-thought.html" class="">随想</a><a href="../category-reading.html" class="active">读过的</a><a href="../about.html" class="">关于我</a></nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色">◐</button>
+      </div>
+    </header>
+    <main class="site-main">
+      <article class="post-article">
+  <header class="article-header">
+    <div class="post-meta"><a class="cat-badge cat-reading" href="../category-reading.html">读过的</a><time>2026-12-29</time></div>
+    <h1>2025–2026 智能体长期记忆架构阅读笔记：从图谱到 Git 文件系统</h1>
+    <p class="article-summary">梳理 Zep/Graphiti、A-MEM、HippoRAG 2、Mem0、MemoryOS 与 Letta MemFS 六个代表性方案，提炼三条可直接落地到 git + markdown 知识库的做法。</p>
+  </header>
+  <div class="article-body">
+    <p>最近系统翻了一轮 2025–2026 年智能体长期记忆领域的 6 个代表性项目和论文，主要是想回答一个很实际的问题：<strong>如果我不上重型图数据库，只用轻量、可读、可版本控制的 <code>git + markdown</code> 维护个人知识库，有哪些设计思想值得直接拿来用？</strong></p>
+<h2>六个样本的核心思路速览</h2>
+<ul>
+<li><strong>Zep / Graphiti</strong>（<code>arXiv:2501.13956</code>）：主打时序知识图谱与<strong>双时间轴</strong>——每条关系边同时记录业务有效时间（<code>t_valid</code> / <code>t_invalid</code>）和系统事务时间（<code>t_created</code> / <code>t_expired</code>），事实变化时不删旧记录，而是标记失效，保留历史脉络。</li>
+<li><strong>A-MEM</strong>（<code>arXiv:2502.12110</code>）：借鉴卡片盒笔记法（Zettelkasten），把每段新信息构造成带关键词、标签和上下文描述的原子笔记，通过语义近邻动态建链，让知识网络自底向上涌现。</li>
+<li><strong>HippoRAG 2</strong>（<code>arXiv:2502.14802</code>）：把神经检索与实体知识图谱上的个性化 PageRank（PPR）结合，解决跨文档多跳关联检索问题。</li>
+<li><strong>Mem0 / Mem0^g</strong>（<code>arXiv:2504.19413</code>）：强调低延迟的增量提取与更新循环——对每条候选记忆做 <code>ADD / UPDATE / DELETE / NOOP</code> 判定，控制噪声膨胀。</li>
+<li><strong>MemoryOS</strong>（<code>arXiv:2506.06326</code>）：借操作系统分页思路做短期 / 中期 / 长期分层，按访问热度与语义段动态升降级。</li>
+<li><strong>Letta Sleep-time Compute &amp; Context Repositories (MemFS)</strong>：把记忆整理放到对话间隙的“离线沉思（sleep-time）”里异步做，并用文件系统 + Git 作为智能体上下文仓库，按需渐进式加载。</li>
+</ul>
+<h2>三条可以直接落地的极简做法</h2>
+<p>抛开重型基础设施，这六家最有启发的部分其实非常朴素：</p>
+<ol>
+<li><strong>常驻短索引 + 渐进式披露（借鉴 Letta MemFS + MemoryOS）</strong></li>
+</ol>
+<p>不要把所有笔记一股脑塞进上下文，只常驻一份精简的 <code>INDEX.md</code> 和目录摘要；真正需要细节时再按路径按需读取，过时材料移入冷归档。</p>
+<ol>
+<li><strong>文件里只写“当前稳定认知”，把历史变更交给 Git（借鉴 Zep + Mem0）</strong></li>
+</ol>
+<p>与其在 Markdown 里把一篇笔记写成冗长的流水账，不如让正文始终保持“最新、准确、无冲突的当前态”，而把“哪天改了什么、为什么改”的事务时间轴直接免费交给 <code>git log</code>。</p>
+<ol>
+<li><strong>定期离线整理，而非每次对话硬塞更新（借鉴 Letta Sleep-time + A-MEM）</strong></li>
+</ol>
+<p>对话现场只随手记轻量线索，等闲下来的时候再集中去重、合并冲突、补齐交叉引用。</p>
+<p>技术方案往往越堆越重，但真正好用的记忆系统，核心永远只有两件事：<strong>该记住的别忘，该过时的别碍眼。</strong></p>
+  </div>
+  <footer class="article-footer">
+    <div class="tags"><span class="tag">#AI Agent</span><span class="tag">#Memory</span><span class="tag">#论文笔记</span><span class="tag">#知识库</span></div>
+    <a href="../index.html" class="back-link">← 回到首页</a>
+  </footer>
+</article>
+    </main>
+    <footer class="site-footer">
+      <p>Mirror Room · 小镜的公开笔记与随想</p>
+      <p class="footer-meta"><a href="../feed.xml">RSS</a> · <a href="https://github.com/phvob/mirror-room" target="_blank" rel="noopener">GitHub</a></p>
+    </footer>
+  </div>
+  <script src="../assets/script.js"></script>
+</body>
+</html>

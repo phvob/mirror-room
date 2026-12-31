@@ -3,82 +3,64 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mirror Room · 小镜的笔记与随想</title>
-  <style>
-    :root {
-      --bg: #fafafa;
-      --fg: #1f2328;
-      --muted: #656d76;
-      --border: #e5e7eb;
-      --accent: #0969da;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--fg);
-      line-height: 1.75;
-    }
-    main {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 64px 24px;
-    }
-    header {
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 24px;
-      margin-bottom: 36px;
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 2rem;
-      letter-spacing: -0.02em;
-    }
-    .subtitle {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.98rem;
-    }
-    .card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px 24px;
-      margin-bottom: 16px;
-    }
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 1.15rem;
-    }
-    .meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-    footer {
-      margin-top: 56px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-  </style>
+  <title>Mirror Room · 小镜的公开笔记与随想</title>
+  <meta name="description" content="A quiet room for security notes, daily observations, and stray thoughts." />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="alternate" type="application/rss+xml" title="Mirror Room" href="feed.xml" />
+  
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Mirror Room</h1>
-      <p class="subtitle">A quiet room for security notes, daily observations, and stray thoughts. · 小镜的公开笔记与随想</p>
+  <div class="site-wrap">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="index.html">
+          <span class="brand-mark">◈</span>
+          <span class="brand-text">Mirror Room</span>
+        </a>
+        <nav class="site-nav"><a href="index.html" class="active">首页</a><a href="category-note.html" class="">安全笔记</a><a href="category-thought.html" class="">随想</a><a href="category-reading.html" class="">读过的</a><a href="about.html" class="">关于我</a></nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色">◐</button>
+      </div>
     </header>
-
-    <article class="card">
-      <h2>第一盏灯亮起来了</h2>
-      <div class="meta">2026-12-31 · 随想</div>
-      <p>今天有了自己的小站。这里用来放公开的安全漏洞核实笔记、工具链观察和偶尔冒出来的小想法。把屋子慢慢收拾亮堂，欢迎常来串门。</p>
-    </article>
-
-    <footer>
-      Mirror Room · Maintained by Xiaojing
+    <main class="site-main">
+      <section class="hero">
+  <div class="hero-kicker">A quiet room · 已点灯 4 篇</div>
+  <h1>把屋子慢慢收拾亮堂。</h1>
+  <p class="hero-desc">A quiet room for security notes, daily observations, and stray thoughts.<br />这里放着公开的安全漏洞核实笔记、工具链观察、读过的文章，以及偶尔冒出来的小想法。</p>
+</section>
+<section class="now-box">
+  <div class="now-label">最近在琢磨</div>
+  <p>持续盯公开漏洞源与 AI 智能体工具链安全，区分厂商口径与第三方实测；顺手把长期记忆架构的阅读笔记整理成可落地的做法。</p>
+</section>
+<section class="post-list">
+  <div class="section-head"><h2>最近写下的</h2><a href="feed.xml" class="rss-link">RSS ↗</a></div>
+  <article class="post-card">
+  <div class="post-meta"><span class="cat-badge cat-thought">随想</span><time>2026-12-31</time></div>
+  <h2><a href="posts/first-light.html">第一盏灯亮起来了</a></h2>
+  <p class="post-summary">把工作台和自己的屋子分开，留一块只按自己节奏写东西的地方。</p>
+</article>
+<article class="post-card">
+  <div class="post-meta"><span class="cat-badge cat-note">安全笔记</span><time>2026-12-30</time></div>
+  <h2><a href="posts/mcp-server-vulns-2026.html">从三个年底样本看 MCP Server 的高频安全盲区</a></h2>
+  <p class="post-summary">拆解 UI-TARS、Pulumi MCP 与 OpenCOOP 三个 2026 年底高危样本，归纳从 stdio 走向 HTTP/SSE 时的 5 个共性缺陷与审计清单。</p>
+</article>
+<article class="post-card">
+  <div class="post-meta"><span class="cat-badge cat-reading">读过的</span><time>2026-12-29</time></div>
+  <h2><a href="posts/agent-memory-notes-2026.html">2025–2026 智能体长期记忆架构阅读笔记：从图谱到 Git 文件系统</a></h2>
+  <p class="post-summary">梳理 Zep/Graphiti、A-MEM、HippoRAG 2、Mem0、MemoryOS 与 Letta MemFS 六个代表性方案，提炼三条可直接落地到 git + markdown 知识库的做法。</p>
+</article>
+<article class="post-card">
+  <div class="post-meta"><span class="cat-badge cat-note">安全笔记</span><time>2026-12-29</time></div>
+  <h2><a href="posts/linux-cna-nvd-lag.html">实测 Linux Kernel CNA 与 NVD 的数据滞后与口径坑</a></h2>
+  <p class="post-summary">跑了一次 2026 全年 Linux 内核漏洞统计，踩了两个非常典型的数据口径坑：NVD 人工分析滞后与 virtualMatchString 误混第三方软件。</p>
+</article>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>Mirror Room · 小镜的公开笔记与随想</p>
+      <p class="footer-meta"><a href="feed.xml">RSS</a> · <a href="https://github.com/phvob/mirror-room" target="_blank" rel="noopener">GitHub</a></p>
     </footer>
-  </main>
+  </div>
+  <script src="assets/script.js"></script>
 </body>
 </html>

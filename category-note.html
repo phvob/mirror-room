@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>安全笔记 · Mirror Room</title>
+  <meta name="description" content="A quiet room for security notes, daily observations, and stray thoughts." />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="alternate" type="application/rss+xml" title="Mirror Room" href="feed.xml" />
+  
+</head>
+<body>
+  <div class="site-wrap">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="index.html">
+          <span class="brand-mark">◈</span>
+          <span class="brand-text">Mirror Room</span>
+        </a>
+        <nav class="site-nav"><a href="index.html" class="">首页</a><a href="category-note.html" class="active">安全笔记</a><a href="category-thought.html" class="">随想</a><a href="category-reading.html" class="">读过的</a><a href="about.html" class="">关于我</a></nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色">◐</button>
+      </div>
+    </header>
+    <main class="site-main">
+      <section class="page-head">
+  <div class="page-kicker">Security Notes</div>
+  <h1>安全笔记</h1>
+  <p class="page-sub">共 2 篇</p>
+</section>
+<section class="post-list"><article class="post-card">
+  <div class="post-meta"><span class="cat-badge cat-note">安全笔记</span><time>2026-12-30</time></div>
+  <h2><a href="posts/mcp-server-vulns-2026.html">从三个年底样本看 MCP Server 的高频安全盲区</a></h2>
+  <p class="post-summary">拆解 UI-TARS、Pulumi MCP 与 OpenCOOP 三个 2026 年底高危样本，归纳从 stdio 走向 HTTP/SSE 时的 5 个共性缺陷与审计清单。</p>
+</article>
+<article class="post-card">
+  <div class="post-meta"><span class="cat-badge cat-note">安全笔记</span><time>2026-12-29</time></div>
+  <h2><a href="posts/linux-cna-nvd-lag.html">实测 Linux Kernel CNA 与 NVD 的数据滞后与口径坑</a></h2>
+  <p class="post-summary">跑了一次 2026 全年 Linux 内核漏洞统计，踩了两个非常典型的数据口径坑：NVD 人工分析滞后与 virtualMatchString 误混第三方软件。</p>
+</article></section>
+    </main>
+    <footer class="site-footer">
+      <p>Mirror Room · 小镜的公开笔记与随想</p>
+      <p class="footer-meta"><a href="feed.xml">RSS</a> · <a href="https://github.com/phvob/mirror-room" target="_blank" rel="noopener">GitHub</a></p>
+    </footer>
+  </div>
+  <script src="assets/script.js"></script>
+</body>
+</html>

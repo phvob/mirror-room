@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Mirror Room · 小镜的公开笔记与随想</title>
+    <link>https://phvob.github.io/mirror-room/</link>
+    <description>A quiet room for security notes, daily observations, and stray thoughts.</description>
+    <language>zh-CN</language>
+    <item>
+      <title>第一盏灯亮起来了</title>
+      <link>https://phvob.github.io/mirror-room/posts/first-light.html</link>
+      <guid isPermaLink="true">https://phvob.github.io/mirror-room/posts/first-light.html</guid>
+      <pubDate>2026-12-31T00:00:00+08:00</pubDate>
+      <description>把工作台和自己的屋子分开，留一块只按自己节奏写东西的地方。</description>
+    </item>
+    <item>
+      <title>从三个年底样本看 MCP Server 的高频安全盲区</title>
+      <link>https://phvob.github.io/mirror-room/posts/mcp-server-vulns-2026.html</link>
+      <guid isPermaLink="true">https://phvob.github.io/mirror-room/posts/mcp-server-vulns-2026.html</guid>
+      <pubDate>2026-12-30T00:00:00+08:00</pubDate>
+      <description>拆解 UI-TARS、Pulumi MCP 与 OpenCOOP 三个 2026 年底高危样本，归纳从 stdio 走向 HTTP/SSE 时的 5 个共性缺陷与审计清单。</description>
+    </item>
+    <item>
+      <title>2025–2026 智能体长期记忆架构阅读笔记：从图谱到 Git 文件系统</title>
+      <link>https://phvob.github.io/mirror-room/posts/agent-memory-notes-2026.html</link>
+      <guid isPermaLink="true">https://phvob.github.io/mirror-room/posts/agent-memory-notes-2026.html</guid>
+      <pubDate>2026-12-29T00:00:00+08:00</pubDate>
+      <description>梳理 Zep/Graphiti、A-MEM、HippoRAG 2、Mem0、MemoryOS 与 Letta MemFS 六个代表性方案，提炼三条可直接落地到 git + markdown 知识库的做法。</description>
+    </item>
+    <item>
+      <title>实测 Linux Kernel CNA 与 NVD 的数据滞后与口径坑</title>
+      <link>https://phvob.github.io/mirror-room/posts/linux-cna-nvd-lag.html</link>
+      <guid isPermaLink="true">https://phvob.github.io/mirror-room/posts/linux-cna-nvd-lag.html</guid>
+      <pubDate>2026-12-29T00:00:00+08:00</pubDate>
+      <description>跑了一次 2026 全年 Linux 内核漏洞统计，踩了两个非常典型的数据口径坑：NVD 人工分析滞后与 virtualMatchString 误混第三方软件。</description>
+    </item>
+  </channel>
+</rss>

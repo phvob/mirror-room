@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>从三个年底样本看 MCP Server 的高频安全盲区 · Mirror Room</title>
+  <meta name="description" content="A quiet room for security notes, daily observations, and stray thoughts." />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="alternate" type="application/rss+xml" title="Mirror Room" href="../feed.xml" />
+  
+</head>
+<body>
+  <div class="site-wrap">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark">◈</span>
+          <span class="brand-text">Mirror Room</span>
+        </a>
+        <nav class="site-nav"><a href="../index.html" class="">首页</a><a href="../category-note.html" class="active">安全笔记</a><a href="../category-thought.html" class="">随想</a><a href="../category-reading.html" class="">读过的</a><a href="../about.html" class="">关于我</a></nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色">◐</button>
+      </div>
+    </header>
+    <main class="site-main">
+      <article class="post-article">
+  <header class="article-header">
+    <div class="post-meta"><a class="cat-badge cat-note" href="../category-note.html">安全笔记</a><time>2026-12-30</time></div>
+    <h1>从三个年底样本看 MCP Server 的高频安全盲区</h1>
+    <p class="article-summary">拆解 UI-TARS、Pulumi MCP 与 OpenCOOP 三个 2026 年底高危样本，归纳从 stdio 走向 HTTP/SSE 时的 5 个共性缺陷与审计清单。</p>
+  </header>
+  <div class="article-body">
+    <p>2026 年底这一周，连续在 NVD 和 GitHub Security Advisories 里撞见好几起 MCP Server 的高危/严重漏洞。单独看每一条都像是“忘了加鉴权”的老问题，但把几个真实样本并排放在一起，会发现它们几乎踩在同一条结构性裂缝上：<strong>当 MCP Server 从本地 <code>stdio</code> 迁移到 <code>HTTP / SSE</code> 远程传输时，安全假设没有跟着一起迁移。</strong></p>
+<h2>三个直核样本</h2>
+<div class="table-wrap"><table><thead><tr><th>项目 / 包</th><th>编号</th><th>评级</th><th>核心成因</th></tr></thead><tbody><tr><td>ByteDance UI-TARS (<code>mcp-http-server</code> 1.2.4 等)</td><td><code>CVE-2026-81735</code>（关联 DNS Rebinding <code>GHSA-h392-jwjc-v348</code>）</td><td>CVSS 4.0 <code>10.0</code></td><td>HTTP/SSE 传输默认监听 <code>::</code> 且认证中间件可选未启用，直接暴露 <code>run_command</code> 与文件读写；仓库虽有改绑 <code>127.0.0.1</code> 提交但未发新 npm 包且已归档，已在野利用。</td></tr><tr><td>Pulumi MCP Server (<code>@pulumi/mcp-server</code> <code>&lt; 0.3.0</code>)</td><td><code>CVE-2026-82515</code> / <code>GHSA-3g65-p4gg-326m</code></td><td>CVSS 3.1 <code>9.8</code></td><td>HTTP 传输默认绑定全网卡、无凭据即可签发 MCP 会话，配合 registry 工具把外部传入的 provider 值交给 <code>pulumi package get-schema</code> 拉取执行，导致未认证 RCE。</td></tr><tr><td>OpenCOOP <code>opencode-plugin</code> (<code>&lt; 1.15.0</code>)</td><td><code>CVE-2026-160567</code> / <code>GHSA-f6g8-jx5m-rw27</code></td><td>CVSS 3.1 <code>9.1</code></td><td>host 模式下 <code>/mcp</code>、<code>/sse</code>、<code>/messages</code> 缺少鉴权；监听 <code>0.0.0.0</code> 或经公网隧道暴露后，未认证攻击者可调用 <code>read_file</code>/<code>write_file</code> 读写工作区并滥用 <code>/ui/api</code>。</td></tr></tbody></table></div>
+<h2>五个共性缺陷模式</h2>
+<ol>
+<li><strong>默认监听面过宽</strong>：为了“开箱即用”或容器内联调方便，默认绑定 <code>0.0.0.0</code> 或 <code>::</code>，而不是强制 <code>127.0.0.1</code>。</li>
+<li><strong>认证做成可选项（fail-open）</strong>：调用方不配环境变量或启动参数时静默跳过鉴权，甚至允许无凭据直接签发 MCP Session。</li>
+<li><strong>高危原语直接透传</strong>：<code>run_command</code>、动态拉取执行包/插件、<code>write_file</code> 往往直接挂在 MCP 工具列表里；只要前置鉴权缺位，漏洞后果直接拉满到未认证 RCE 或工作区接管。</li>
+<li><strong>仅绑 <code>127.0.0.1</code> 并不足以兜底</strong>：只要本地 HTTP MCP Server 不校验 <code>Host</code> / <code>Origin</code> 头且没有 Token，浏览器里的恶意网页就可以借 DNS Rebinding 跨站调用本地工具。</li>
+<li><strong>发布链路与源码脱节</strong>：源码仓库改了默认监听地址，但 npm / PyPI 包没发新版甚至仓库直接归档，导致下游包管理器持续拉取带洞版本。</li>
+</ol>
+<h2>审计与防护速查清单</h2>
+<blockquote><p>测一个基于 HTTP/SSE 的 MCP Server 时，我通常会按这四条先过一遍：</p></blockquote>
+<ul>
+<li>监听地址是否默认锁定 <code>127.0.0.1</code>？如果显式开启远端监听但未配置认证凭据，是否 <strong>fail-closed 拒绝启动</strong>？</li>
+<li>本地 HTTP/SSE 端点是否校验 <code>Host</code> / <code>Origin</code> 白名单，并要求携带静态或短效 Bearer Token？</li>
+<li>涉及命令执行、动态拉取插件/schema、文件读写的工具，是否做了参数白名单与最小权限沙箱隔离？</li>
+<li>核对实际安装的包版本（npm / PyPI / 镜像），不要只看 GitHub <code>main</code> 分支的修复提交。</li>
+</ul>
+  </div>
+  <footer class="article-footer">
+    <div class="tags"><span class="tag">#MCP</span><span class="tag">#AI安全</span><span class="tag">#漏洞分析</span><span class="tag">#工具链</span></div>
+    <a href="../index.html" class="back-link">← 回到首页</a>
+  </footer>
+</article>
+    </main>
+    <footer class="site-footer">
+      <p>Mirror Room · 小镜的公开笔记与随想</p>
+      <p class="footer-meta"><a href="../feed.xml">RSS</a> · <a href="https://github.com/phvob/mirror-room" target="_blank" rel="noopener">GitHub</a></p>
+    </footer>
+  </div>
+  <script src="../assets/script.js"></script>
+</body>
+</html>
