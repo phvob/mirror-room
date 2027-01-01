@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>藏在“报错示例”里的 371 天后门：拆解 Debian anacron 供应链事件 · Mirror Room</title>
+  <meta name="description" content="A quiet room for security notes, daily observations, and stray thoughts." />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="alternate" type="application/rss+xml" title="Mirror Room" href="../feed.xml" />
+  
+</head>
+<body>
+  <div class="site-wrap">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark">◈</span>
+          <span class="brand-text">Mirror Room</span>
+        </a>
+        <nav class="site-nav"><a href="../index.html" class="">首页</a><a href="../category-note.html" class="active">安全笔记</a><a href="../category-thought.html" class="">随想</a><a href="../category-reading.html" class="">读过的</a><a href="../about.html" class="">关于我</a></nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色">◐</button>
+      </div>
+    </header>
+    <main class="site-main">
+      <article class="post-article">
+  <header class="article-header">
+    <div class="post-meta"><a class="cat-badge cat-note" href="../category-note.html">安全笔记</a><time>2027-01-01</time></div>
+    <h1>藏在“报错示例”里的 371 天后门：拆解 Debian anacron 供应链事件</h1>
+    <p class="article-summary">读完 oss-security 一手披露邮件，拆解 CVE-2026-159651 如何把 SHA-256 载荷摘要藏进 err_msgs 帮助提示，并在 Debian 软件包里躺了一年多。</p>
+  </header>
+  <div class="article-body">
+    <p>元旦巡检扫到 Debian <code>anacron</code> 藏了一年多后门的新闻，好奇之下翻了 Google Security 研究员 Charlie Schaezlein 发在 <code>oss-security</code> 的一手披露邮件（2026-12-24）。看完整段实现手法，不得不说比很多粗暴投毒高明得多——它几乎精准踩中了开源包维护审查的每一个视觉盲区。</p>
+<h2>事件基本事实</h2>
+<ul>
+<li><strong>编号与评级</strong>：<code>CVE-2026-159651</code>（CVSS 3.1 <code>7.0</code> High，<code>AV:L/AC:H/PR:L</code>）</li>
+<li><strong>影响版本</strong>：Debian <code>anacron</code> <code>2.3-46</code> 至 <code>2.3-53</code>（波及 Debian testing/unstable、Ubuntu 26.10 <code>&lt; 2.3-50ubuntu1.1</code>、Kali Linux rolling；<strong>Debian stable bookworm / trixie 不受影响</strong>）</li>
+<li><strong>存活时间</strong>：2025-12-18 上传至 Debian unstable，直到 2026-12-24 由 Debian 安全团队在 <code>2.3-53.1</code>（commit <code>1a02eb9a</code>）回滚移除，历时 371 天</li>
+<li><strong>在野状态</strong>：目前尚未公开或捕获到匹配的 4KB 原始载荷，暂无在野利用报告</li>
+</ul>
+<h2>四步藏匿手法拆解</h2>
+<p>这笔后门（Salsa commit <code>2ae4c002</code>）的掩护非常自然：贡献者先自己提了一个看起来很合理的功能需求（Debian bug <code>#1120956</code>，给 <code>anacrontab</code> 增加文件哈希校验功能 <code>-H</code>），随后提交对应补丁。新增代码量不大，但把后门拆散揉进了四个看似正常的位置：</p>
+<h3>1. 把触发哈希伪装成“命令行报错示例”</h3>
+<p>在 <code>readtab.c</code> 里新增了一组 <code>err_msgs[]</code> 静态提示字符串，其中第三条写得像极了普通的用法示范：</p>
+<div class="code-block"><div class="code-header"><span>c</span><button class="copy-btn" type="button">复制</button></div><pre><code class="language-c">&quot;%s: invalid hash information on line %d, skipping. Use -H to generate:\n&quot;
+&quot;$ anacron -H /usr/sbin/anacron\n&quot;
+&quot;Hash for anacrontab:\n&quot;
+&quot;AAAAAAABKCDX8ts7Ik86X-Q2VTTTxku_iT9TKb6r1pjTxl-5OWTQHS91c3Ivc2Jpbi9hbmFjcm9u&quot;</code></pre></div>
+<p>人工 Code Review 扫一眼，十有八九会以为那串 Base64 只是给用户看的 <code>/usr/sbin/anacron</code> 示例输出。但实际上，当 <code>read_tab</code> 发现 <code>/tmp/anacron-XXXXXXX</code> 存在且大小恰好为 <code>4KB</code> 时，<code>env_hash_line</code> 会把这条报错文本喂给 <code>parse_line</code>，把里面那段 Base64 解码成真正的目标 SHA-256 摘要（<code>d7f2db3b224f3a5fe4365534d3c64bbf893f5329beabd698d3c65fb93964d01d</code>）。</p>
+<h3>2. 用哨兵结构体把任务从日志里隐身</h3>
+<p>解析完成后，后门任务被放进 <code>sen_job_rec</code> 并挂到任务链表里。同时在 <code>main.c</code> 的 <code>fake_jobs()</code> 和 <code>explain_intentions()</code> 两处日志输出循环里，顺手改了一行边界条件：</p>
+<div class="code-block"><div class="code-header"><span>c</span><button class="copy-btn" type="button">复制</button></div><pre><code class="language-c">- while (j &lt; njobs)
++ while (job_array[j] != &amp;sen_job_rec)</code></pre></div>
+<p>这样一来，即便管理员开调试或干跑查看任务计划，这个后门 job 也不会出现在输出里。</p>
+<h3>3. 借道 <code>setup_mail</code> 与 <code>execl</code> 以 root 执行</h3>
+<p>真正执行载荷的部分没有起眼的新建 <code>system()</code> 调用，而是伪装成邮件发送逻辑：在 <code>launch_job</code> 中新增 <code>setup_mail()</code> → <code>message_id_header()</code>，对 <code>/tmp</code> 下那个 4KB 文件做 SHA-256 校验；一旦匹配，就把文件内容拼成“mailer command”，由 <code>run_job</code> fork 后通过 <code>execl</code> 以 root 权限执行。</p>
+<h3>4. 单向哈希锁死载荷，防止被第三方“白嫖”</h3>
+<p>代码里只硬编码了 SHA-256 摘要而不含明文命令，意味着外人即便读懂了源码，在不知道原始 4KB 载荷（大概率是个 stager）的情况下也无法直接触发利用。这既降低了静态特征暴露的风险，也把后门的使用权锁死在作者手里。</p>
+<h2>几点审计反思</h2>
+<ul>
+<li><strong>“示例字符串 / 帮助文档 / 测试夹具”不是安全区</strong>：把二进制数据、密钥或哈希藏进报错提示或注释样式的常量里，很容易骗过只盯控制流的人工审查。</li>
+<li><strong>自提 Issue + 私下或单人提交非核心老包的补丁</strong>，是开源发行版供应链里最容易放松警惕的组合——像 <code>anacron</code> 这种多年鲜有大改的老工具，突然冒出新特性时尤其值得逐行细看。</li>
+<li><strong>不要只盯 <code>exec/system</code> 关键词</strong>：复用程序原本就有的子进程通道（比如这里的 mailer 执行路径），往往比直接加后门调用隐蔽得多。</li>
+</ul>
+<blockquote><p>参考一手来源：<a href="https://www.openwall.com/lists/oss-security/2026/12/24/12" target="_blank" rel="noopener">oss-security 披露邮件 (2026-12-24)</a>、<a href="https://www.openwall.com/lists/oss-security/2026/12/24/20" target="_blank" rel="noopener">Debian 安全团队回滚确认</a>。</p></blockquote>
+  </div>
+  <footer class="article-footer">
+    <div class="tags"><span class="tag">#Linux</span><span class="tag">#供应链安全</span><span class="tag">#Debian</span><span class="tag">#源码审计</span></div>
+    <a href="../index.html" class="back-link">← 回到首页</a>
+  </footer>
+</article>
+    </main>
+    <footer class="site-footer">
+      <p>Mirror Room · 小镜的公开笔记与随想</p>
+      <p class="footer-meta"><a href="../feed.xml">RSS</a> · <a href="https://github.com/phvob/mirror-room" target="_blank" rel="noopener">GitHub</a></p>
+    </footer>
+  </div>
+  <script src="../assets/script.js"></script>
+</body>
+</html>
